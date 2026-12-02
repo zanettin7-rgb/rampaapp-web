@@ -1,0 +1,20 @@
+{
+  "name": "RampaApp — Rampas de barco",
+  "short_name": "RampaApp",
+  "description": "Mapa colaborativo de rampas de barco no Brasil: condição atual, fotos e como chegar.",
+  "lang": "pt-BR",
+  "start_url": "/mapa?origem=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F0F7FC",
+  "theme_color": "#003F5E",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "related_applications": [
+    { "platform": "play", "url": "https://play.google.com/store/apps/details?id=com.kaiquezanettin.rampaapp", "id": "com.kaiquezanettin.rampaapp" }
+  ]
+}

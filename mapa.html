@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mapa de rampas de barco — RampaApp</title>
+<meta name="description" content="Mapa colaborativo de rampas de barco no Brasil. Veja a condição de cada rampa, fotos e como chegar. Versão web gratuita do RampaApp.">
+<link rel="canonical" href="https://rampaapp.com.br/mapa">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#003F5E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RampaApp">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon-48.png" sizes="48x48">
+<meta property="og:title" content="Mapa de rampas de barco — RampaApp">
+<meta property="og:description" content="Veja rampas de barco perto de você, com condição atual e como chegar.">
+<meta property="og:image" content="https://rampaapp.com.br/logo.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ocean:#005F8E;--ocean-dark:#003F5E;--tropical:#00B4D8;--tropical-pale:#E0F7FA;--sunset:#FF8000;--ground:#F0F7FC;--ink:#1A2E3B;--ink-mid:#546E7A;--ink-muted:#90A4AE;--border:#DCE8F0;
+  --boa:#2ECC71;--regular:#F39C12;--ruim:#E74C3C;--fechada:#78909C;--sombra:0 4px 14px rgba(0,63,94,.18)}
+html,body{height:100%;overflow:hidden}
+body{font-family:-apple-system,'Helvetica Neue',Arial,sans-serif;color:var(--ink);background:var(--ground);display:flex;flex-direction:column}
+header{background:var(--ocean-dark);padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;z-index:2}
+.logo{display:flex;align-items:center;gap:8px;text-decoration:none}
+.logo img{width:30px;height:30px;border-radius:8px}
+.logo span{font-size:18px;font-weight:800;color:#fff}.logo b{color:var(--sunset)}
+.selo{font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--ocean-dark);background:var(--tropical-pale);border-radius:999px;padding:2px 7px;margin-left:2px}
+.baixar{color:#fff;font-size:13px;font-weight:700;text-decoration:none;background:var(--sunset);border-radius:999px;padding:7px 14px;white-space:nowrap}
+#aviso{background:#fff;border-bottom:1.5px solid var(--border);padding:10px 14px;display:none;gap:10px;align-items:flex-start;flex:none;z-index:2}
+#aviso p{font-size:13px;line-height:1.45;color:var(--ink-mid);flex:1}
+#aviso p strong{color:var(--ink)}
+#aviso .fechar{background:none;border:none;font-size:18px;color:var(--ink-muted);cursor:pointer;padding:0 4px;line-height:1}
+#aviso a{color:var(--ocean);font-weight:700}
+.area{position:relative;flex:1;min-height:0}
+#mapa{position:absolute;inset:0;z-index:0;background:#cfe3f1}
+.filtros{position:absolute;top:10px;left:10px;right:64px;display:flex;gap:6px;overflow-x:auto;z-index:1;scrollbar-width:none;padding-bottom:4px}
+.filtros::-webkit-scrollbar{display:none}
+.chip{flex:none;border:none;background:#fff;color:var(--ink);font-size:13px;font-weight:700;border-radius:999px;padding:8px 12px;box-shadow:var(--sombra);cursor:pointer;display:flex;align-items:center;gap:6px;font-family:inherit}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.chip.ativo{background:var(--ocean);color:#fff}
+.controles{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:8px;z-index:1}
+.ctl{width:44px;height:44px;border:none;border-radius:12px;background:#fff;box-shadow:var(--sombra);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.contador{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ocean-dark);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:6px 14px;z-index:1;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.contador i{width:6px;height:6px;border-radius:50%;background:var(--tropical)}
+.ficha{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(0,63,94,.2);padding:10px 18px calc(18px + env(safe-area-inset-bottom));z-index:3;transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .25s ease,visibility 0s .25s;max-width:560px;margin:0 auto}
+.ficha.aberta{transform:translateY(0);visibility:visible;transition:transform .25s ease}
+.puxador{width:40px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 12px}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;border-radius:999px;padding:4px 11px;color:#fff}
+.ficha h2{font-size:20px;font-weight:800;line-height:1.25;margin:8px 0 4px}
+.ficha .desc{font-size:14px;color:var(--ink-mid);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tag{font-size:12px;font-weight:600;color:var(--ocean);background:var(--tropical-pale);border-radius:999px;padding:4px 10px}
+.acoes{display:flex;gap:8px;margin-top:14px}
+.btn{flex:1;text-align:center;text-decoration:none;font-weight:700;font-size:15px;border-radius:999px;padding:12px 8px;font-family:inherit}
+.btn-pri{background:var(--sunset);color:#fff}
+.btn-sec{border:2px solid var(--ocean);color:var(--ocean);background:#fff}
+.fechar-ficha{position:absolute;top:12px;right:14px;background:var(--ground);border:none;width:30px;height:30px;border-radius:50%;font-size:15px;color:var(--ink-mid);cursor:pointer}
+.carregando{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--ink-mid);z-index:1;pointer-events:none}
+@media (min-width:700px){.ficha{left:16px;right:auto;bottom:16px;width:380px;border-radius:20px;margin:0}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="/"><img src="/favicon-48.png" alt=""><span>Rampa<b>App</b></span><em class="selo">Web</em></a>
+  <a class="baixar" id="baixar" href="https://play.google.com/store/apps/details?id=com.kaiquezanettin.rampaapp">Baixar app</a>
+</header>
+<div id="aviso"><p id="aviso-texto"></p><button class="fechar" id="aviso-fechar" aria-label="Fechar aviso">✕</button></div>
+<div class="area">
+  <div id="mapa"></div>
+  <div class="carregando" id="carregando">Carregando rampas...</div>
+  <div class="filtros" id="filtros"></div>
+  <div class="controles">
+    <button class="ctl" id="btn-local" title="Minha localização" aria-label="Minha localização">📍</button>
+    <button class="ctl" id="btn-camada" title="Trocar mapa" aria-label="Trocar tipo de mapa">🛰️</button>
+  </div>
+  <div class="contador" id="contador" hidden><i></i><span id="contador-texto"></span></div>
+  <section class="ficha" id="ficha" aria-live="polite">
+    <div class="puxador"></div>
+    <button class="fechar-ficha" id="fechar-ficha" aria-label="Fechar">✕</button>
+    <div id="ficha-conteudo"></div>
+  </section>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const SUPABASE_URL = 'https://xamqtmsmceptzkoqtvct.supabase.co';
+const SUPABASE_ANON = 'sb_publishable_M6FV9_jDXmphibxmwpxmfA_K_Sa--Ss';
+const PLAY = 'https://play.google.com/store/apps/details?id=com.kaiquezanettin.rampaapp';
+const ua = navigator.userAgent;
+const ehIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ehAndroid = /android/i.test(ua);
+const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+
+const ESTADO = {
+  boa:     { cor: '#2ECC71', nome: 'Boa',     txt: '✅ Boa condição' },
+  regular: { cor: '#F39C12', nome: 'Regular', txt: '⚠️ Condição regular' },
+  ruim:    { cor: '#E74C3C', nome: 'Ruim',    txt: '❌ Condição ruim' },
+  fechada: { cor: '#78909C', nome: 'Fechada', txt: '🚫 Fechada' },
+};
+
+// algumas rampas têm o texto "null" gravado como descrição
+const descricaoValida = d => typeof d === 'string' && d.trim() && !['null', 'undefined'].includes(d.trim().toLowerCase());
+const montar = (alvo, ...itens) => alvo.replaceChildren(...itens.filter(i => i != null && i !== false));
+function el(tag, attrs = {}, ...filhos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'style') e.style.cssText = v; else if (k === 'class') e.className = v; else e.setAttribute(k, v);
+  }
+  for (const f of filhos) if (f != null) e.append(f);
+  return e;
+}
+const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+const ler = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+
+// ── Aviso no topo (conforme o aparelho) ──
+(function aviso() {
+  if (ler('aviso_fechado') === '1') return;
+  const p = document.getElementById('aviso-texto');
+  if (ehIOS) {
+    p.append(el('strong', {}, 'Versão web do RampaApp. '),
+      'O app para iPhone está a caminho. Enquanto isso, use por aqui: toque em ',
+      el('strong', {}, 'Compartilhar › Adicionar à Tela de Início'), ' para ter o ícone no celular.');
+    if (instalado) return; // já está na tela de início
+  } else if (ehAndroid) {
+    p.append(el('strong', {}, 'Conheça o RampaApp antes de baixar. '),
+      'No app você também vota na condição, avalia, envia fotos e recebe avisos de rampas novas. ',
+      el('a', { href: PLAY }, 'Baixar grátis na Play Store'));
+  } else {
+    p.append(el('strong', {}, 'Versão web do RampaApp. '),
+      'Veja as rampas e a condição de cada uma. Para votar, avaliar e cadastrar rampas, ',
+      el('a', { href: PLAY }, 'baixe o app grátis para Android'), '.');
+  }
+  const box = document.getElementById('aviso');
+  box.style.display = 'flex';
+  document.getElementById('aviso-fechar').onclick = () => { box.style.display = 'none'; guardar('aviso_fechado', '1'); setTimeout(() => mapa.invalidateSize(), 50); };
+})();
+if (ehIOS) document.getElementById('baixar').textContent = 'App Android';
+
+// ── Mapa ──
+const CAMADAS = {
+  satelite: [
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri' }),
+    L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, opacity: .85 }),
+  ],
+  mapa: [L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri' })],
+};
+let camada = ler('camada') === 'mapa' ? 'mapa' : 'satelite';
+const mapa = L.map('mapa', { zoomControl: false, attributionControl: false }).setView([-15.8, -47.9], 4);
+CAMADAS[camada].forEach(l => l.addTo(mapa));
+document.getElementById('btn-camada').textContent = camada === 'satelite' ? '🗺️' : '🛰️';
+document.getElementById('btn-camada').onclick = () => {
+  CAMADAS[camada].forEach(l => mapa.removeLayer(l));
+  camada = camada === 'satelite' ? 'mapa' : 'satelite';
+  CAMADAS[camada].forEach(l => l.addTo(mapa));
+  document.getElementById('btn-camada').textContent = camada === 'satelite' ? '🗺️' : '🛰️';
+  guardar('camada', camada);
+};
+
+let rampas = [], filtro = null, marcadores = [], euMarcador = null;
+
+function desenharFiltros() {
+  const box = document.getElementById('filtros'); box.replaceChildren();
+  const opcoes = [[null, 'Todas', null], ...Object.entries(ESTADO).map(([k, v]) => [k, v.nome, v.cor])];
+  for (const [k, nome, cor] of opcoes) {
+    const n = k ? rampas.filter(r => r.estado === k).length : rampas.length;
+    if (k && !n) continue;
+    const b = el('button', { class: 'chip' + (filtro === k ? ' ativo' : '') }, cor ? el('i', { style: `background:${cor}` }) : null, `${nome} (${n})`);
+    b.onclick = () => { filtro = k; desenharFiltros(); desenharMarcadores(); };
+    box.append(b);
+  }
+}
+
+function desenharMarcadores() {
+  marcadores.forEach(m => mapa.removeLayer(m)); marcadores = [];
+  for (const r of rampas) {
+    if (filtro && r.estado !== filtro) continue;
+    const m = L.circleMarker([r.latitude, r.longitude], {
+      radius: 9, color: '#fff', weight: 2.5, fillColor: (ESTADO[r.estado] || ESTADO.regular).cor, fillOpacity: 1,
+    }).addTo(mapa);
+    m.on('click', () => abrirFicha(r));
+    m.rampa = r; marcadores.push(m);
+  }
+  contar();
+}
+
+function contar() {
+  const b = mapa.getBounds();
+  const n = marcadores.filter(m => b.contains(m.getLatLng())).length;
+  document.getElementById('contador-texto').textContent = `${n} rampa${n === 1 ? '' : 's'} nesta área`;
+  document.getElementById('contador').hidden = false;
+}
+mapa.on('moveend', contar);
+
+function abrirFicha(r) {
+  const est = ESTADO[r.estado] || ESTADO.regular;
+  const notas = (r.avaliacoes || []).map(a => a.nota);
+  const media = notas.length ? (notas.reduce((s, n) => s + n, 0) / notas.length).toFixed(1).replace('.', ',') : null;
+  const tags = [r.tipo === 'privada' ? 'Privada' : 'Pública', media ? `⭐ ${media} (${notas.length})` : null,
+    (r.fotos_rampas || []).length ? `📸 ${r.fotos_rampas.length} foto${r.fotos_rampas.length > 1 ? 's' : ''}` : null].filter(Boolean);
+  montar(document.getElementById('ficha-conteudo'),
+    el('span', { class: 'status', style: `background:${est.cor}` }, est.txt),
+    el('h2', {}, r.nome),
+    descricaoValida(r.descricao) ? el('p', { class: 'desc' }, r.descricao) : null,
+    el('div', { class: 'tags' }, ...tags.map(t => el('span', { class: 'tag' }, t))),
+    el('div', { class: 'acoes' },
+      el('a', { class: 'btn btn-pri', href: `/rampa?id=${encodeURIComponent(r.id)}&origem=mapa` }, 'Ver detalhes'),
+      el('a', { class: 'btn btn-sec', href: `https://www.google.com/maps/dir/?api=1&destination=${r.latitude},${r.longitude}`, target: '_blank', rel: 'noopener' }, '🧭 Como chegar')),
+  );
+  document.getElementById('ficha').classList.add('aberta');
+  mapa.panTo([r.latitude, r.longitude]);
+}
+const fecharFicha = () => document.getElementById('ficha').classList.remove('aberta');
+document.getElementById('fechar-ficha').onclick = fecharFicha;
+mapa.on('click', fecharFicha);
+
+// ── Minha localização ──
+function irParaMim(aviso) {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(p => {
+    const ll = [p.coords.latitude, p.coords.longitude];
+    if (euMarcador) mapa.removeLayer(euMarcador);
+    euMarcador = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 3, fillColor: '#00B4D8', fillOpacity: 1 }).addTo(mapa);
+    mapa.setView(ll, 11);
+  }, () => { if (aviso) alert('Não foi possível pegar sua localização. Verifique a permissão de localização do navegador.'); },
+  { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+}
+document.getElementById('btn-local').onclick = () => irParaMim(true);
+
+// ── Carregar rampas ──
+(async () => {
+  try {
+    const campos = 'id,nome,descricao,estado,tipo,latitude,longitude,avaliacoes(nota),fotos_rampas(id)';
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rampas?select=${campos}&limit=2000`,
+      { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}` } });
+    rampas = (await res.json()).filter(r => isFinite(r.latitude) && isFinite(r.longitude));
+  } catch (_) { rampas = []; }
+  document.getElementById('carregando').remove();
+  desenharFiltros(); desenharMarcadores();
+  const noBrasil = rampas.filter(r => r.latitude > -34 && r.latitude < 6 && r.longitude > -74 && r.longitude < -34).map(r => [r.latitude, r.longitude]);
+  if (noBrasil.length) mapa.fitBounds(noBrasil, { padding: [30, 30], maxZoom: 10 });
+  // se a pessoa já autorizou a localização antes, centraliza nela sem perguntar
+  try { const p = await navigator.permissions.query({ name: 'geolocation' }); if (p.state === 'granted') irParaMim(false); } catch (_) {}
+})();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+</script>
+</body>
+</html>

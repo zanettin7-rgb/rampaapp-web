@@ -12,6 +12,9 @@
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://rampaapp.com.br/rampa">
 <link rel="icon" type="image/png" href="/favicon-48.png" sizes="48x48">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#003F5E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -43,6 +46,8 @@ h1{font-size:24px;font-weight:800;line-height:1.25;margin:10px 0 6px}
 .btn-app{background:var(--sunset);color:#fff;margin-bottom:10px}
 .btn-play{background:#fff;color:var(--ocean-dark)}
 .aviso{font-size:12px;color:rgba(255,255,255,.6);margin-top:10px}
+.voltar{color:#fff;font-size:14px;font-weight:700;text-decoration:none}
+.link-mapa{display:block;text-align:center;color:rgba(255,255,255,.85);font-size:14px;font-weight:700;margin-top:12px}
 .vazio{text-align:center;padding:40px 18px}.vazio p{color:var(--ink-mid);margin:8px 0 18px}
 .carregando{color:var(--ink-muted);text-align:center;padding:40px 0}
 footer{text-align:center;font-size:12px;color:var(--ink-muted);padding:20px 16px 32px}
@@ -64,6 +69,9 @@ const SUPABASE_ANON = 'sb_publishable_M6FV9_jDXmphibxmwpxmfA_K_Sa--Ss';
 const PLAY = 'https://play.google.com/store/apps/details?id=com.kaiquezanettin.rampaapp';
 const id = new URLSearchParams(location.search).get('id');
 const ehAndroid = /android/i.test(navigator.userAgent);
+// veio navegando pelo mapa da versão web: não tenta abrir o app sozinho
+const doMapa = new URLSearchParams(location.search).get('origem') === 'mapa';
+if (doMapa) { const v = document.querySelector('.logo'); v.replaceWith(Object.assign(document.createElement('a'), { className: 'voltar', href: '/mapa', textContent: '← Voltar ao mapa' })); }
 
 // Sem "package" nem fallback: se o app estiver instalado ele abre; se não, a pessoa continua nesta página
 // (antes o Chrome mandava direto para a Play Store e a pessoa nunca via a rampa).
@@ -79,6 +87,9 @@ const FUNDO = { areia: 'Areia', cascalho: 'Cascalho', concreto: 'Concreto', asfa
 const ACESSO = { livre: 'Acesso livre', estreito: 'Acesso estreito', obstruido: 'Acesso obstruído', fechado: 'Acesso fechado' };
 
 // Cria elementos sem innerHTML com dados do banco (evita injeção de HTML)
+// algumas rampas têm o texto "null" gravado como descrição
+const descricaoValida = d => typeof d === 'string' && d.trim() && !['null', 'undefined'].includes(d.trim().toLowerCase());
+const montar = (alvo, ...itens) => alvo.replaceChildren(...itens.filter(i => i != null && i !== false));
 function el(tag, attrs = {}, ...filhos) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -95,11 +106,12 @@ function blocoApp(nome) {
     ehAndroid ? el('a', { class: 'btn btn-app', href: linkApp }, 'Abrir no RampaApp') : null,
     el('a', { class: 'btn btn-play', href: PLAY }, ehAndroid ? 'Baixar o RampaApp grátis' : 'Ver no Google Play'),
     ehAndroid ? null : el('p', { class: 'aviso' }, 'Por enquanto o app está disponível só para Android.'),
+    doMapa ? null : el('a', { class: 'link-mapa', href: '/mapa' }, '🗺️ Ver todas as rampas no mapa'),
   );
 }
 
 function naoEncontrada() {
-  const main = document.getElementById('conteudo'); main.replaceChildren(
+  const main = document.getElementById('conteudo'); montar(main,
     el('section', { class: 'card vazio' },
       el('h1', {}, 'Rampa não encontrada'),
       el('p', {}, 'Ela pode ter sido removida. Veja outras rampas de barco no mapa do RampaApp.'),
@@ -111,7 +123,7 @@ async function carregar() {
   if (!id) return naoEncontrada();
 
   // Quem tem o app já cai direto na rampa (uma tentativa só por sessão, para não entrar em loop)
-  if (ehAndroid) {
+  if (ehAndroid && !doMapa) {
     try {
       if (!sessionStorage.getItem('app_tentado_' + id)) {
         sessionStorage.setItem('app_tentado_' + id, '1');
@@ -145,11 +157,11 @@ async function carregar() {
 
   const lat = r.latitude, lng = r.longitude;
   const main = document.getElementById('conteudo');
-  main.replaceChildren(
+  montar(main,
     el('section', { class: 'card' },
       el('span', { class: 'status', style: `background:${est.cor}` }, est.txt),
       el('h1', {}, r.nome),
-      r.descricao ? el('p', { class: 'desc' }, r.descricao) : null,
+      descricaoValida(r.descricao) ? el('p', { class: 'desc' }, r.descricao) : null,
       el('div', { class: 'tags' }, ...tags.map(t => el('span', { class: 'tag' }, t))),
     ),
     el('section', { class: 'card' },
