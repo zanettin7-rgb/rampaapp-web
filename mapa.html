@@ -104,6 +104,10 @@ const ESTADO = {
 
 // algumas rampas têm o texto "null" gravado como descrição
 const descricaoValida = d => typeof d === 'string' && d.trim() && !['null', 'undefined'].includes(d.trim().toLowerCase());
+// No celular abre a rota no app de mapas; no computador mostra o ponto (a rota no PC fica esperando a localização)
+const linkMaps = (lat, lng) => /android|iphone|ipad|ipod/i.test(navigator.userAgent)
+  ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
+  : `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 const montar = (alvo, ...itens) => alvo.replaceChildren(...itens.filter(i => i != null && i !== false));
 function el(tag, attrs = {}, ...filhos) {
   const e = document.createElement(tag);
@@ -209,7 +213,7 @@ function abrirFicha(r) {
     el('div', { class: 'tags' }, ...tags.map(t => el('span', { class: 'tag' }, t))),
     el('div', { class: 'acoes' },
       el('a', { class: 'btn btn-pri', href: `/rampa?id=${encodeURIComponent(r.id)}&origem=mapa` }, 'Ver detalhes'),
-      el('a', { class: 'btn btn-sec', href: `https://www.google.com/maps/dir/?api=1&destination=${r.latitude},${r.longitude}`, target: '_blank', rel: 'noopener' }, '🧭 Como chegar')),
+      el('a', { class: 'btn btn-sec', href: linkMaps(r.latitude, r.longitude), target: '_blank', rel: 'noopener' }, '🧭 Como chegar')),
   );
   document.getElementById('ficha').classList.add('aberta');
   mapa.panTo([r.latitude, r.longitude]);

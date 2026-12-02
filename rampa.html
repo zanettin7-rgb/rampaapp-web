@@ -89,6 +89,10 @@ const ACESSO = { livre: 'Acesso livre', estreito: 'Acesso estreito', obstruido: 
 // Cria elementos sem innerHTML com dados do banco (evita injeção de HTML)
 // algumas rampas têm o texto "null" gravado como descrição
 const descricaoValida = d => typeof d === 'string' && d.trim() && !['null', 'undefined'].includes(d.trim().toLowerCase());
+// No celular abre a rota no app de mapas; no computador mostra o ponto (a rota no PC fica esperando a localização)
+const linkMaps = (lat, lng) => /android|iphone|ipad|ipod/i.test(navigator.userAgent)
+  ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
+  : `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 const montar = (alvo, ...itens) => alvo.replaceChildren(...itens.filter(i => i != null && i !== false));
 function el(tag, attrs = {}, ...filhos) {
   const e = document.createElement(tag);
@@ -168,7 +172,7 @@ async function carregar() {
       el('div', { class: 'label' }, 'Localização'),
       el('div', { id: 'mapa' }),
       el('div', { class: 'btns' },
-        el('a', { class: 'btn btn-sec', href: `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, target: '_blank', rel: 'noopener' }, '🧭 Google Maps'),
+        el('a', { class: 'btn btn-sec', href: linkMaps(lat, lng), target: '_blank', rel: 'noopener' }, '🧭 Google Maps'),
         el('a', { class: 'btn btn-sec', href: `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`, target: '_blank', rel: 'noopener' }, '🚗 Waze'),
       ),
     ),
