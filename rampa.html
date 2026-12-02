@@ -101,6 +101,7 @@ footer{text-align:center;font-size:12px;color:var(--ink-muted);padding:20px 16px
 footer a{color:var(--ink-mid)}
 @media (min-width:700px){.barra{left:50%;transform:translateX(-50%);max-width:560px;bottom:12px;border-radius:16px;border:1.5px solid var(--border)}}
 </style>
+<script src="/analytics.js" defer></script>
 </head>
 <body>
 <header>
@@ -150,6 +151,7 @@ const valido = d => typeof d === 'string' && d.trim() && !['null', 'undefined'].
 const linkMaps = (lat, lng) => /android|iphone|ipad|ipod/i.test(ua)
   ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
   : `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+const evento = (n, d) => { if (window.registrarEvento) window.registrarEvento(n, d); };
 const montar = (alvo, ...itens) => alvo.replaceChildren(...itens.filter(i => i != null && i !== false));
 // Cria elementos sem innerHTML com dados do banco (evita injeção de HTML)
 function el(tag, attrs = {}, ...filhos) {
@@ -173,6 +175,7 @@ const primeiroNome = n => (valido(n) ? n.trim().split(/\s+/)[0] : 'Usuário');
 
 // ── Convite para o app: aparece ao tocar em qualquer ação que só existe no app ──
 function convidar(titulo, texto) {
+  evento('convite_app', { acao: titulo, rampa: document.title.replace(' — RampaApp', '') });
   const c = document.getElementById('convite');
   montar(c,
     el('img', { class: 'ic', src: '/icon-192.png', alt: '' }),
@@ -279,6 +282,7 @@ async function carregar() {
   if (!r) return naoEncontrada();
 
   document.title = `${r.nome} — RampaApp`;
+  evento('rampa_vista', { rampa: r.nome, rampa_id: id, origem: doMapa ? 'mapa_web' : 'link' });
   const est = ESTADO[r.estado] || ESTADO.regular;
   const notas = avaliacoes.map(a => a.nota);
   const media = notas.length ? (notas.reduce((s, n) => s + n, 0) / notas.length).toFixed(1).replace('.', ',') : null;
