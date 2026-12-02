@@ -180,6 +180,7 @@ function desenharMarcadores() {
     if (filtro && r.estado !== filtro) continue;
     const m = L.circleMarker([r.latitude, r.longitude], {
       radius: 9, color: '#fff', weight: 2.5, fillColor: (ESTADO[r.estado] || ESTADO.regular).cor, fillOpacity: 1,
+      bubblingMouseEvents: false, // o clique na rampa não chega ao mapa (que fecharia a ficha)
     }).addTo(mapa);
     m.on('click', () => abrirFicha(r));
     m.rampa = r; marcadores.push(m);
