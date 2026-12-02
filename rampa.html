@@ -2,11 +2,11 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Rampa de barco — RampaApp</title>
-<meta name="description" content="Veja esta rampa de barco no RampaApp: localização, condição atual, fotos e como chegar. Mapa colaborativo de rampas náuticas no Brasil.">
+<meta name="description" content="Veja esta rampa de barco no RampaApp: localização, condição atual, previsão do tempo, fotos, avaliações e como chegar. Mapa colaborativo de rampas náuticas no Brasil.">
 <meta property="og:title" content="Rampa de barco — RampaApp">
-<meta property="og:description" content="Localização, condição atual e como chegar. Veja no RampaApp, o mapa colaborativo de rampas de barco do Brasil.">
+<meta property="og:description" content="Localização, condição atual, previsão e como chegar. Veja no RampaApp, o mapa colaborativo de rampas de barco do Brasil.">
 <meta property="og:image" content="https://rampaapp.com.br/logo.png">
 <meta property="og:type" content="website">
 <meta name="robots" content="noindex">
@@ -18,13 +18,14 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--ocean:#005F8E;--ocean-dark:#003F5E;--sunset:#FF8000;--ground:#F0F7FC;--ink:#1A2E3B;--ink-mid:#546E7A;--ink-muted:#90A4AE;--border:#DCE8F0;
+:root{--ocean:#005F8E;--ocean-dark:#003F5E;--ocean-mid:#4A90B8;--tropical:#00B4D8;--tropical-pale:#E0F7FA;--sunset:#FF8000;--sunset-pale:#FFF3E0;--ground:#F0F7FC;--ink:#1A2E3B;--ink-mid:#546E7A;--ink-muted:#90A4AE;--border:#DCE8F0;
   --boa:#2ECC71;--regular:#F39C12;--ruim:#E74C3C;--fechada:#78909C}
-body{font-family:-apple-system,'Helvetica Neue',Arial,sans-serif;background:var(--ground);color:var(--ink);min-height:100vh}
-header{background:var(--ocean-dark);padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
+body{font-family:-apple-system,'Helvetica Neue',Arial,sans-serif;background:var(--ground);color:var(--ink);min-height:100vh;padding-bottom:84px}
+header{background:var(--ocean-dark);padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;justify-content:space-between}
 .logo{display:flex;align-items:center;gap:8px;text-decoration:none}
 .logo img{width:32px;height:32px;border-radius:8px}
 .logo span{font-size:19px;font-weight:800;color:#fff}.logo b{color:var(--sunset)}
+.voltar{color:#fff;font-size:14px;font-weight:700;text-decoration:none}
 .header-cta{color:#fff;font-size:13px;font-weight:700;text-decoration:none;border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:6px 14px}
 main{max-width:560px;margin:0 auto;padding:16px}
 .card{background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:18px;margin-bottom:12px}
@@ -32,13 +33,46 @@ main{max-width:560px;margin:0 auto;padding:16px}
 h1{font-size:24px;font-weight:800;line-height:1.25;margin:10px 0 6px}
 .desc{color:var(--ink-mid);font-size:15px;line-height:1.5}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.tag{font-size:12px;font-weight:600;color:var(--ocean);background:#E0F7FA;border-radius:999px;padding:4px 10px}
-#mapa{height:220px;border-radius:12px;margin-top:4px;z-index:0}
-.fotos{display:flex;gap:8px;overflow-x:auto;margin-top:4px}
+.tag{font-size:12px;font-weight:600;color:var(--ocean);background:var(--tropical-pale);border-radius:999px;padding:4px 10px}
+.cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.label{font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-mid)}
+.acao{font-size:13px;font-weight:700;color:var(--sunset);background:var(--sunset-pale);border:none;border-radius:999px;padding:6px 12px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.sub{font-size:13px;color:var(--ink-muted);margin-bottom:10px}
+.vazio-txt{font-size:14px;color:var(--ink-mid)}
+/* informações */
+.info{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.info div{background:var(--ground);border-radius:10px;padding:9px 11px}
+.info small{display:block;font-size:11px;color:var(--ink-muted);font-weight:600;margin-bottom:2px}
+.info strong{font-size:14px;font-weight:700}
+/* votos */
+.votos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.voto{border:1.5px solid var(--border);background:#fff;border-radius:12px;padding:10px 4px;text-align:center;cursor:pointer;font-family:inherit;position:relative}
+.voto span{display:block;font-size:20px}.voto b{font-size:13px;color:var(--ink)}
+.voto i{position:absolute;top:-7px;right:-5px;font-style:normal;color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:1px 7px}
+/* previsão */
+.dias{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;position:relative}
+.dia{flex:none;width:84px;background:var(--ground);border-radius:12px;padding:10px 6px;text-align:center}
+.dia .d{font-size:12px;font-weight:700;color:var(--ink-mid)}.dia .e{font-size:24px;margin:2px 0}
+.dia .t{font-size:14px;font-weight:800}.dia .t small{font-weight:600;color:var(--ink-muted)}
+.dia .x{font-size:11px;color:var(--ink-mid);margin-top:3px}
+.pesca{display:inline-block;font-size:10px;font-weight:800;border-radius:999px;padding:2px 6px;margin-top:5px}
+.bloqueado{filter:blur(5px);opacity:.55;pointer-events:none;user-select:none}
+.trava{position:relative}
+.trava .cobre{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;pointer-events:none}
+.trava .cobre button{pointer-events:auto;background:var(--ocean-dark);color:#fff;border:none;border-radius:999px;padding:9px 14px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;box-shadow:0 4px 12px rgba(0,63,94,.25)}
+.fonte{font-size:11px;color:var(--ink-muted);margin-top:8px}
+/* reportes e avaliações */
+.lista>div{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--border)}
+.lista>div:first-child{border-top:none}
+.lista .em{font-size:18px;width:24px;text-align:center}
+.lista .q{font-size:12px;color:var(--ink-muted)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--ocean);color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none}
+.coment{font-size:14px;color:var(--ink-mid);line-height:1.45;margin-top:3px}
+#mapa{height:220px;border-radius:12px;z-index:0}
+.fotos{display:flex;gap:8px;overflow-x:auto}
 .fotos img{height:120px;border-radius:10px;flex:none}
-.label{font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-mid);margin-bottom:8px}
 .btns{display:flex;gap:8px;margin-top:12px}
-.btn{flex:1;display:block;text-align:center;text-decoration:none;font-weight:700;font-size:15px;border-radius:999px;padding:13px 10px}
+.btn{flex:1;display:block;text-align:center;text-decoration:none;font-weight:700;font-size:15px;border-radius:999px;padding:13px 10px;border:none;cursor:pointer;font-family:inherit}
 .btn-sec{color:var(--ocean);border:2px solid var(--ocean);background:#fff}
 .cta{background:var(--ocean-dark);color:#fff;text-align:center}
 .cta p{color:rgba(255,255,255,.75);font-size:14px;line-height:1.5;margin:6px 0 14px}
@@ -46,82 +80,182 @@ h1{font-size:24px;font-weight:800;line-height:1.25;margin:10px 0 6px}
 .btn-app{background:var(--sunset);color:#fff;margin-bottom:10px}
 .btn-play{background:#fff;color:var(--ocean-dark)}
 .aviso{font-size:12px;color:rgba(255,255,255,.6);margin-top:10px}
-.voltar{color:#fff;font-size:14px;font-weight:700;text-decoration:none}
 .link-mapa{display:block;text-align:center;color:rgba(255,255,255,.85);font-size:14px;font-weight:700;margin-top:12px}
 .vazio{text-align:center;padding:40px 18px}.vazio p{color:var(--ink-mid);margin:8px 0 18px}
 .carregando{color:var(--ink-muted);text-align:center;padding:40px 0}
+/* barra fixa */
+.barra{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1.5px solid var(--border);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;z-index:5;box-shadow:0 -4px 16px rgba(0,63,94,.10)}
+.barra img{width:40px;height:40px;border-radius:10px}
+.barra div{flex:1;min-width:0}.barra strong{display:block;font-size:14px}.barra small{font-size:12px;color:var(--ink-mid)}
+.barra a{background:var(--sunset);color:#fff;text-decoration:none;font-weight:800;font-size:14px;border-radius:999px;padding:10px 16px;white-space:nowrap}
+/* convite (abre ao tocar numa ação do app) */
+.fundo{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;display:none;align-items:flex-end;justify-content:center}
+.fundo.aberto{display:flex}
+.convite{background:#fff;border-radius:22px 22px 0 0;padding:20px 20px calc(22px + env(safe-area-inset-bottom));width:100%;max-width:560px;text-align:center}
+.convite .ic{width:64px;height:64px;border-radius:16px;margin:0 auto 10px;display:block}
+.convite h3{font-size:19px;font-weight:800;margin-bottom:6px}
+.convite p{font-size:14px;color:var(--ink-mid);line-height:1.5;margin-bottom:14px}
+.convite .btn{margin-bottom:8px}
+.convite .fechar{background:none;border:none;color:var(--ink-muted);font-weight:700;font-size:14px;padding:8px;cursor:pointer;font-family:inherit}
 footer{text-align:center;font-size:12px;color:var(--ink-muted);padding:20px 16px 32px}
 footer a{color:var(--ink-mid)}
+@media (min-width:700px){.barra{left:50%;transform:translateX(-50%);max-width:560px;bottom:12px;border-radius:16px;border:1.5px solid var(--border)}}
 </style>
 </head>
 <body>
 <header>
   <a class="logo" href="/"><img src="/favicon-48.png" alt=""><span>Rampa<b>App</b></span></a>
-  <a class="header-cta" id="header-cta" href="https://play.google.com/store/apps/details?id=com.kaiquezanettin.rampaapp">Baixar grátis</a>
+  <a class="header-cta" href="/mapa">🗺️ Mapa</a>
 </header>
 <main id="conteudo"><p class="carregando">Carregando a rampa...</p></main>
 <footer>RampaApp · Rampas de barco cooperativas no Brasil · <a href="/privacidade">Privacidade</a></footer>
+
+<div class="barra" id="barra" hidden></div>
+<div class="fundo" id="fundo"><div class="convite" id="convite"></div></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const SUPABASE_URL = 'https://xamqtmsmceptzkoqtvct.supabase.co';
 const SUPABASE_ANON = 'sb_publishable_M6FV9_jDXmphibxmwpxmfA_K_Sa--Ss';
 const PLAY = 'https://play.google.com/store/apps/details?id=com.kaiquezanettin.rampaapp';
-const id = new URLSearchParams(location.search).get('id');
-const ehAndroid = /android/i.test(navigator.userAgent);
+const params = new URLSearchParams(location.search);
+const id = params.get('id');
+const ua = navigator.userAgent;
+const ehAndroid = /android/i.test(ua);
+const ehIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // veio navegando pelo mapa da versão web: não tenta abrir o app sozinho
-const doMapa = new URLSearchParams(location.search).get('origem') === 'mapa';
-if (doMapa) { const v = document.querySelector('.logo'); v.replaceWith(Object.assign(document.createElement('a'), { className: 'voltar', href: '/mapa', textContent: '← Voltar ao mapa' })); }
+const doMapa = params.get('origem') === 'mapa';
+if (doMapa) document.querySelector('.logo').replaceWith(Object.assign(document.createElement('a'), { className: 'voltar', href: '/mapa', textContent: '← Voltar ao mapa' }));
 
 // Sem "package" nem fallback: se o app estiver instalado ele abre; se não, a pessoa continua nesta página
-// (antes o Chrome mandava direto para a Play Store e a pessoa nunca via a rampa).
 const linkApp = id ? `intent://rampa?id=${encodeURIComponent(id)}#Intent;scheme=rampaapp;end` : PLAY;
 
 const ESTADO = {
-  boa:     { cor: 'var(--boa)',     txt: '✅ Boa condição' },
-  regular: { cor: 'var(--regular)', txt: '⚠️ Condição regular' },
-  ruim:    { cor: 'var(--ruim)',    txt: '❌ Condição ruim' },
-  fechada: { cor: 'var(--fechada)', txt: '🚫 Fechada' },
+  boa:     { cor: '#2ECC71', txt: '✅ Boa condição' },
+  regular: { cor: '#F39C12', txt: '⚠️ Condição regular' },
+  ruim:    { cor: '#E74C3C', txt: '❌ Condição ruim' },
+  fechada: { cor: '#78909C', txt: '🚫 Fechada' },
 };
-const FUNDO = { areia: 'Areia', cascalho: 'Cascalho', concreto: 'Concreto', asfalto: 'Asfalto' };
-const ACESSO = { livre: 'Acesso livre', estreito: 'Acesso estreito', obstruido: 'Acesso obstruído', fechado: 'Acesso fechado' };
+const FUNDO = { areia: '🏖️ Areia', cascalho: '🪨 Cascalho', concreto: '🏗️ Concreto', asfalto: '🛣️ Asfalto' };
+const ACESSO = { livre: '✅ Livre', estreito: '⚠️ Estreito', obstruido: '🚧 Obstruído', fechado: '🚫 Fechado' };
+const INCLINACAO = { boa: '✅ Boa', media: '⚠️ Média', ruim: '❌ Ruim' };
+const REPORTES = {
+  alagada: ['🌊', 'Alagada'], fechada: ['🚫', 'Fechada'], fila_grande: ['🚗', 'Fila grande'],
+  rampa_danificada: ['🔧', 'Rampa danificada'], sem_agua: ['🏜️', 'Sem água / seco'],
+};
 
-// Cria elementos sem innerHTML com dados do banco (evita injeção de HTML)
 // algumas rampas têm o texto "null" gravado como descrição
-const descricaoValida = d => typeof d === 'string' && d.trim() && !['null', 'undefined'].includes(d.trim().toLowerCase());
+const valido = d => typeof d === 'string' && d.trim() && !['null', 'undefined'].includes(d.trim().toLowerCase());
 // No celular abre a rota no app de mapas; no computador mostra o ponto (a rota no PC fica esperando a localização)
-const linkMaps = (lat, lng) => /android|iphone|ipad|ipod/i.test(navigator.userAgent)
+const linkMaps = (lat, lng) => /android|iphone|ipad|ipod/i.test(ua)
   ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
   : `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 const montar = (alvo, ...itens) => alvo.replaceChildren(...itens.filter(i => i != null && i !== false));
+// Cria elementos sem innerHTML com dados do banco (evita injeção de HTML)
 function el(tag, attrs = {}, ...filhos) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'style') e.style.cssText = v; else if (k === 'class') e.className = v; else e.setAttribute(k, v);
+    if (k === 'style') e.style.cssText = v; else if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
   }
-  for (const f of filhos) if (f != null) e.append(f);
+  for (const f of filhos) if (f != null && f !== false) e.append(f);
   return e;
 }
+const api = path => fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}` } })
+  .then(r => r.ok ? r.json() : []).catch(() => []);
+const haQuanto = iso => {
+  const min = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (min < 60) return `há ${Math.max(min, 1)} min`;
+  const h = Math.round(min / 60); if (h < 24) return `há ${h} h`;
+  const d = Math.round(h / 24); return d === 1 ? 'ontem' : `há ${d} dias`;
+};
+const primeiroNome = n => (valido(n) ? n.trim().split(/\s+/)[0] : 'Usuário');
 
-function blocoApp(nome) {
-  return el('section', { class: 'card cta' },
-    el('h2', {}, ehAndroid ? 'Veja tudo no RampaApp' : 'RampaApp para Android'),
-    el('p', {}, 'Condição em tempo real, previsão do tempo, tábua de marés, avaliações e fotos da comunidade. Grátis e sem anúncios.'),
+// ── Convite para o app: aparece ao tocar em qualquer ação que só existe no app ──
+function convidar(titulo, texto) {
+  const c = document.getElementById('convite');
+  montar(c,
+    el('img', { class: 'ic', src: '/icon-192.png', alt: '' }),
+    el('h3', {}, titulo),
+    el('p', {}, texto),
     ehAndroid ? el('a', { class: 'btn btn-app', href: linkApp }, 'Abrir no RampaApp') : null,
-    el('a', { class: 'btn btn-play', href: PLAY }, ehAndroid ? 'Baixar o RampaApp grátis' : 'Ver no Google Play'),
-    ehAndroid ? null : el('p', { class: 'aviso' }, 'Por enquanto o app está disponível só para Android.'),
+    el('a', { class: 'btn ' + (ehAndroid ? 'btn-sec' : 'btn-app'), href: PLAY }, ehAndroid ? 'Ainda não tenho: baixar grátis' : 'Baixar grátis para Android'),
+    ehIOS ? el('p', { style: 'font-size:12px;margin:6px 0 0' }, 'Usa iPhone? O app está a caminho. Enquanto isso, adicione este site à Tela de Início pelo botão Compartilhar.') : null,
+    el('button', { class: 'fechar', onclick: fecharConvite }, 'Agora não'),
+  );
+  document.getElementById('fundo').classList.add('aberto');
+}
+function fecharConvite() { document.getElementById('fundo').classList.remove('aberto'); }
+document.getElementById('fundo').addEventListener('click', e => { if (e.target.id === 'fundo') fecharConvite(); });
+
+function secao(titulo, acao, ...conteudo) {
+  return el('section', { class: 'card' },
+    el('div', { class: 'cab' }, el('span', { class: 'label' }, titulo),
+      acao ? el('button', { class: 'acao', onclick: () => convidar(acao.titulo, acao.texto) }, acao.rotulo) : null),
+    ...conteudo);
+}
+
+function blocoApp() {
+  return el('section', { class: 'card cta' },
+    el('h2', {}, 'Tenha tudo isso no seu bolso'),
+    el('p', {}, 'No RampaApp você vota na condição, avalia, manda fotos, salva rampas favoritas e recebe avisos de rampas novas perto de você. Grátis e sem anúncios.'),
+    ehAndroid ? el('a', { class: 'btn btn-app', href: linkApp }, 'Abrir no RampaApp') : null,
+    el('a', { class: 'btn btn-play', href: PLAY }, ehAndroid ? 'Baixar o RampaApp grátis' : 'Baixar grátis para Android'),
+    ehAndroid ? null : el('p', { class: 'aviso' }, 'App para iPhone em breve. Enquanto isso, use a versão web.'),
     doMapa ? null : el('a', { class: 'link-mapa', href: '/mapa' }, '🗺️ Ver todas as rampas no mapa'),
   );
 }
 
+function barraFixa() {
+  const b = document.getElementById('barra');
+  montar(b,
+    el('img', { src: '/icon-192.png', alt: '' }),
+    el('div', {}, el('strong', {}, 'RampaApp'), el('small', {}, ehAndroid ? 'Vote, avalie e receba avisos' : 'Grátis para Android · iPhone em breve')),
+    el('a', { href: ehAndroid ? linkApp : PLAY }, ehAndroid ? 'Abrir app' : 'Baixar'),
+  );
+  b.hidden = false;
+}
+
 function naoEncontrada() {
-  const main = document.getElementById('conteudo'); montar(main,
+  montar(document.getElementById('conteudo'),
     el('section', { class: 'card vazio' },
       el('h1', {}, 'Rampa não encontrada'),
       el('p', {}, 'Ela pode ter sido removida. Veja outras rampas de barco no mapa do RampaApp.'),
-      el('a', { class: 'btn btn-sec', href: '/' }, 'Ver rampas no mapa')),
+      el('a', { class: 'btn btn-sec', href: '/mapa' }, 'Ver rampas no mapa')),
     blocoApp());
+  barraFixa();
 }
+
+// ── Previsão do tempo (Open-Meteo) com a mesma regra de "dia bom para pesca" do app ──
+async function previsao(lat, lng) {
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}` +
+      `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,windspeed_10m_max,weathercode` +
+      `&hourly=surface_pressure&timezone=America%2FSao_Paulo&forecast_days=7`;
+    const { daily, hourly } = await (await fetch(url)).json();
+    const press = daily.time.map((_, i) => hourly.surface_pressure[i * 24 + 12]);
+    const sem = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+    return daily.time.map((data, i) => {
+      const delta = press[i] - (i > 0 ? press[i - 1] : press[i]);
+      const vento = daily.windspeed_10m_max[i], chuva = daily.precipitation_sum[i], w = daily.weathercode[i];
+      let p = 100;
+      if (delta < -3) p -= 40; else if (delta < -1) p -= 20; else if (delta > 1) p += 10;
+      if (vento > 30) p -= 30; else if (vento > 20) p -= 15;
+      if (chuva > 10) p -= 25; else if (chuva > 3) p -= 10;
+      if (w >= 95) p -= 20;
+      const pesca = p >= 100 ? ['🎣 Ótimo', '#2ECC71'] : p >= 75 ? ['🎣 Bom', '#27AE60'] : p >= 50 ? ['😐 Regular', '#F39C12'] : ['🚫 Ruim', '#E74C3C'];
+      const em = w >= 95 ? '⛈️' : w >= 80 ? '🌧️' : w >= 51 ? '🌦️' : w >= 45 ? '🌫️' : w >= 3 ? '☁️' : w >= 1 ? '⛅' : '☀️';
+      return { dia: i === 0 ? 'Hoje' : sem[new Date(data + 'T12:00:00').getDay()], em,
+        max: Math.round(daily.temperature_2m_max[i]), min: Math.round(daily.temperature_2m_min[i]),
+        vento: Math.round(vento), chuva: chuva.toFixed(1).replace('.', ','), pesca };
+    });
+  } catch (_) { return []; }
+}
+const cartaoDia = d => el('div', { class: 'dia' },
+  el('div', { class: 'd' }, d.dia), el('div', { class: 'e' }, d.em),
+  el('div', { class: 't' }, `${d.max}°`, el('small', {}, `/${d.min}°`)),
+  el('div', { class: 'x' }, `💨 ${d.vento} km/h`), el('div', { class: 'x' }, `🌧️ ${d.chuva} mm`),
+  el('span', { class: 'pesca', style: `background:${d.pesca[1]}22;color:${d.pesca[1]}` }, d.pesca[0]));
 
 async function carregar() {
   if (!id) return naoEncontrada();
@@ -129,64 +263,128 @@ async function carregar() {
   // Quem tem o app já cai direto na rampa (uma tentativa só por sessão, para não entrar em loop)
   if (ehAndroid && !doMapa) {
     try {
-      if (!sessionStorage.getItem('app_tentado_' + id)) {
-        sessionStorage.setItem('app_tentado_' + id, '1');
-        location.href = linkApp;
-      }
+      if (!sessionStorage.getItem('app_tentado_' + id)) { sessionStorage.setItem('app_tentado_' + id, '1'); location.href = linkApp; }
     } catch (_) {}
   }
 
-  let r;
-  try {
-    const campos = 'nome,descricao,estado,tipo,latitude,longitude,preco,tem_estacionamento,tipo_fundo,acesso,avaliacoes(nota),fotos_rampas(url)';
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/rampas?id=eq.${encodeURIComponent(id)}&select=${campos}`,
-      { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}` } });
-    [r] = await res.json();
-  } catch (_) {}
+  const idq = encodeURIComponent(id);
+  const tresHoras = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
+  const [rs, votos, reportes, avaliacoes] = await Promise.all([
+    api(`rampas?id=eq.${idq}&select=nome,descricao,estado,tipo,latitude,longitude,preco,horario_abertura,horario_fechamento,profundidade_metros,tem_estacionamento,tipo_fundo,acesso,inclinacao,ponto_ancoragem,iluminacao,sinalizacao,telefone,verificada,fotos_rampas(url)`),
+    api(`votos_condicao?rampa_id=eq.${idq}&created_at=gte.${encodeURIComponent(tresHoras)}&select=condicao`),
+    api(`reports?rampa_id=eq.${idq}&tipo=in.(${Object.keys(REPORTES).join(',')})&select=tipo,created_at&order=created_at.desc&limit=5`),
+    api(`avaliacoes?rampa_id=eq.${idq}&select=nota,comentario,created_at,profiles(nome,barco_modelo,barco_pes)&order=created_at.desc`),
+  ]);
+  const r = rs[0];
   if (!r) return naoEncontrada();
 
   document.title = `${r.nome} — RampaApp`;
   const est = ESTADO[r.estado] || ESTADO.regular;
-  const notas = (r.avaliacoes || []).map(a => a.nota);
+  const notas = avaliacoes.map(a => a.nota);
   const media = notas.length ? (notas.reduce((s, n) => s + n, 0) / notas.length).toFixed(1).replace('.', ',') : null;
-
-  const tags = [
-    r.tipo === 'privada' ? 'Privada' : 'Pública',
-    media ? `⭐ ${media} (${notas.length} avaliaç${notas.length > 1 ? 'ões' : 'ão'})` : null,
-    r.preco ? `R$ ${Number(r.preco).toFixed(2).replace('.', ',')}` : (r.tipo === 'publica' ? 'Gratuita' : null),
-    FUNDO[r.tipo_fundo] ? `Material: ${FUNDO[r.tipo_fundo]}` : null,
-    ACESSO[r.acesso] || null,
-    r.tem_estacionamento ? '🅿️ Estacionamento p/ carretinha' : null,
-  ].filter(Boolean);
-
   const lat = r.latitude, lng = r.longitude;
-  const main = document.getElementById('conteudo');
-  montar(main,
-    el('section', { class: 'card' },
-      el('span', { class: 'status', style: `background:${est.cor}` }, est.txt),
-      el('h1', {}, r.nome),
-      descricaoValida(r.descricao) ? el('p', { class: 'desc' }, r.descricao) : null,
-      el('div', { class: 'tags' }, ...tags.map(t => el('span', { class: 'tag' }, t))),
-    ),
-    el('section', { class: 'card' },
-      el('div', { class: 'label' }, 'Localização'),
-      el('div', { id: 'mapa' }),
-      el('div', { class: 'btns' },
-        el('a', { class: 'btn btn-sec', href: linkMaps(lat, lng), target: '_blank', rel: 'noopener' }, '🧭 Google Maps'),
-        el('a', { class: 'btn btn-sec', href: `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`, target: '_blank', rel: 'noopener' }, '🚗 Waze'),
-      ),
-    ),
-    (r.fotos_rampas || []).length ? el('section', { class: 'card' },
-      el('div', { class: 'label' }, 'Fotos da comunidade'),
-      el('div', { class: 'fotos' }, ...r.fotos_rampas.slice(0, 8).map(f => el('img', { src: f.url, alt: `Foto de ${r.nome}`, loading: 'lazy' }))),
-    ) : null,
-    blocoApp(r.nome),
+  const sim = v => v == null ? null : (v ? 'Sim' : 'Não');
+
+  // 1) topo
+  const topo = el('section', { class: 'card' },
+    el('span', { class: 'status', style: `background:${est.cor}` }, est.txt),
+    el('h1', {}, r.nome),
+    valido(r.descricao) ? el('p', { class: 'desc' }, r.descricao) : null,
+    el('div', { class: 'tags' }, ...[
+      r.tipo === 'privada' ? 'Privada' : 'Pública',
+      r.verificada ? '✔️ Verificada' : null,
+      media ? `⭐ ${media} (${notas.length} avaliaç${notas.length > 1 ? 'ões' : 'ão'})` : null,
+      r.preco ? `R$ ${Number(r.preco).toFixed(2).replace('.', ',')}` : (r.tipo === 'publica' ? 'Gratuita' : null),
+    ].filter(Boolean).map(t => el('span', { class: 'tag' }, t))),
+    el('div', { class: 'btns' },
+      el('a', { class: 'btn btn-sec', href: linkMaps(lat, lng), target: '_blank', rel: 'noopener' }, '🧭 Google Maps'),
+      el('a', { class: 'btn btn-sec', href: `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`, target: '_blank', rel: 'noopener' }, '🚗 Waze')),
   );
 
-  const mapa = L.map('mapa', { zoomControl: false, attributionControl: false, scrollWheelZoom: false }).setView([lat, lng], 15);
+  // 2) condição agora (votos das últimas 3 h)
+  const cont = { boa: 0, regular: 0, ruim: 0 }; votos.forEach(v => { if (v.condicao in cont) cont[v.condicao]++; });
+  const total = cont.boa + cont.regular + cont.ruim;
+  const condicao = secao('Condição da rampa agora',
+    { rotulo: 'Votar', titulo: 'Esteve na rampa hoje?', texto: 'Conte para a comunidade como está a rampa agora. O voto é feito pelo app em um toque.' },
+    el('p', { class: 'sub' }, total ? `${total} voto${total > 1 ? 's' : ''} nas últimas 3 horas` : 'Ninguém votou nas últimas 3 horas. Seja o primeiro!'),
+    el('div', { class: 'votos' }, ...[['boa', '✅', 'Boa', '#2ECC71'], ['regular', '⚠️', 'Regular', '#F39C12'], ['ruim', '❌', 'Ruim', '#E74C3C']].map(([k, e, n, c]) =>
+      el('button', { class: 'voto', onclick: () => convidar('Votar na condição', 'Para votar e ajudar outros navegadores, use o RampaApp. É grátis e leva um toque.') },
+        el('span', {}, e), el('b', {}, n), cont[k] ? el('i', { style: `background:${c}` }, String(cont[k])) : null))),
+  );
+
+  // 3) situação atual (reportes)
+  const situacao = secao('Situação atual',
+    { rotulo: 'Reportar', titulo: 'Viu algum problema?', texto: 'Rampa alagada, fechada, com fila ou danificada? Avise a comunidade pelo app.' },
+    reportes.length
+      ? el('div', { class: 'lista' }, ...reportes.map(x => el('div', {}, el('span', { class: 'em' }, REPORTES[x.tipo][0]),
+          el('div', {}, el('strong', {}, REPORTES[x.tipo][1]), el('div', { class: 'q' }, haQuanto(x.created_at))))))
+      : el('p', { class: 'vazio-txt' }, 'Nenhum reporte recente. Tudo certo! 👍'),
+  );
+
+  // 4) previsão (hoje e amanhã abertos; resto da semana só no app)
+  const caixaPrev = secao('Previsão do tempo e pesca', null, el('p', { class: 'vazio-txt' }, 'Carregando previsão...'));
+
+  // 5) informações
+  const infos = [
+    ['💰 Preço', r.preco ? `R$ ${Number(r.preco).toFixed(2).replace('.', ',')}` : (r.tipo === 'publica' ? 'Gratuita' : null)],
+    ['🕐 Horário', r.horario_abertura ? `${r.horario_abertura.slice(0, 5)} – ${(r.horario_fechamento || '').slice(0, 5)}` : null],
+    ['🌊 Profundidade', r.profundidade_metros ? `${String(r.profundidade_metros).replace('.', ',')} m` : null],
+    ['Material', FUNDO[r.tipo_fundo]], ['Acesso', ACESSO[r.acesso]], ['Inclinação', INCLINACAO[r.inclinacao]],
+    ['🅿️ Estacionamento p/ carretinha', sim(r.tem_estacionamento)], ['⚓ Ponto de ancoragem', sim(r.ponto_ancoragem)],
+    ['💡 Iluminação', sim(r.iluminacao)], ['🪧 Sinalização', sim(r.sinalizacao)],
+    ['📞 Telefone', valido(r.telefone) ? r.telefone : null],
+  ].filter(([, v]) => v);
+  const faltam = [r.tipo_fundo, r.acesso, r.inclinacao, r.ponto_ancoragem, r.iluminacao, r.sinalizacao].filter(v => v == null).length;
+  const informacoes = secao('Informações',
+    { rotulo: 'Corrigir', titulo: 'Alguma informação desatualizada?', texto: 'Qualquer pessoa pode corrigir os dados da rampa pelo app. Ajude a manter tudo certo!' },
+    el('div', { class: 'info' }, ...infos.map(([k, v]) => el('div', {}, el('small', {}, k), el('strong', {}, v)))),
+    faltam >= 3 ? el('p', { class: 'fonte' }, 'Faltam informações desta rampa. Conhece o lugar? Complete pelo app.') : null,
+  );
+
+  // 6) mapa
+  const local = secao('Localização', null, el('div', { id: 'mapa' }));
+
+  // 7) fotos
+  const fotos = r.fotos_rampas || [];
+  const secFotos = secao(`Fotos da comunidade${fotos.length ? ` (${fotos.length})` : ''}`,
+    { rotulo: '📸 Adicionar', titulo: 'Tem foto desta rampa?', texto: 'Fotos ajudam muito quem nunca foi até lá. Envie as suas pelo app.' },
+    fotos.length ? el('div', { class: 'fotos' }, ...fotos.slice(0, 10).map(f => el('img', { src: f.url, alt: `Foto de ${r.nome}`, loading: 'lazy' })))
+      : el('p', { class: 'vazio-txt' }, 'Nenhuma foto ainda. Seja o primeiro a enviar!'));
+
+  // 8) avaliações (até 3; o resto e o "avaliar" ficam no app)
+  const comTexto = avaliacoes.filter(a => valido(a.comentario));
+  const mostrar = (comTexto.length ? comTexto : avaliacoes).slice(0, 3);
+  const secAval = secao(`Avaliações${notas.length ? ` (${notas.length})` : ''}`,
+    { rotulo: '⭐ Avaliar', titulo: 'Já usou esta rampa?', texto: 'Dê sua nota e deixe uma dica para outros navegadores. A avaliação é feita pelo app.' },
+    mostrar.length ? el('div', { class: 'lista' }, ...mostrar.map(a => {
+      const p = a.profiles || {}, nome = primeiroNome(p.nome);
+      const barco = [valido(p.barco_modelo) ? p.barco_modelo : null, p.barco_pes ? `${p.barco_pes} pés` : null].filter(Boolean).join(' · ');
+      return el('div', {}, el('span', { class: 'av' }, nome.slice(0, 2).toUpperCase()),
+        el('div', {}, el('strong', {}, nome), barco ? el('span', { class: 'q' }, ` · ${barco}`) : null,
+          el('div', {}, '⭐'.repeat(a.nota) + '☆'.repeat(5 - a.nota)),
+          valido(a.comentario) ? el('p', { class: 'coment' }, `“${a.comentario}”`) : null));
+    })) : el('p', { class: 'vazio-txt' }, 'Ainda sem avaliações. Seja o primeiro a avaliar!'),
+    notas.length > mostrar.length ? el('button', { class: 'btn btn-sec', style: 'margin-top:10px', onclick: () => convidar('Ver todas as avaliações', `Esta rampa tem ${notas.length} avaliações. Veja todas e deixe a sua no RampaApp.`) }, `Ver todas as ${notas.length} avaliações`) : null,
+  );
+
+  montar(document.getElementById('conteudo'), topo, condicao, situacao, caixaPrev, informacoes, local, secFotos, secAval, blocoApp());
+  barraFixa();
+
+  // mapa (zoom 14: em zoom maior a imagem de satélite fica preta sobre represas e rios)
+  const mapa = L.map('mapa', { zoomControl: false, attributionControl: false, scrollWheelZoom: false }).setView([lat, lng], 14);
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18 }).addTo(mapa);
   L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, opacity: .8 }).addTo(mapa);
-  L.circleMarker([lat, lng], { radius: 10, color: '#fff', weight: 3, fillColor: getComputedStyle(document.documentElement).getPropertyValue('--' + (r.estado || 'regular')).trim(), fillOpacity: 1 }).addTo(mapa);
+  L.circleMarker([lat, lng], { radius: 10, color: '#fff', weight: 3, fillColor: est.cor, fillOpacity: 1 }).addTo(mapa);
+
+  // previsão (carrega depois para não atrasar a página)
+  const dias = await previsao(lat, lng);
+  const corpo = dias.length ? [
+    el('div', { class: 'trava' },
+      el('div', { class: 'dias' }, ...dias.slice(0, 2).map(cartaoDia), ...dias.slice(2).map(d => { const c = cartaoDia(d); c.classList.add('bloqueado'); return c; })),
+      el('div', { class: 'cobre' }, el('button', { onclick: () => convidar('Previsão da semana', 'Veja a previsão completa dos próximos 7 dias, com o melhor dia para pescar, no RampaApp.') }, '🔓 Semana completa no app'))),
+    el('p', { class: 'fonte' }, 'Fonte: Open-Meteo · dia bom para pesca calculado por pressão, vento e chuva'),
+  ] : [el('p', { class: 'vazio-txt' }, 'Previsão indisponível no momento.')];
+  caixaPrev.replaceChildren(caixaPrev.firstChild, ...corpo);
 }
 
 carregar();
