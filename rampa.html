@@ -132,7 +132,7 @@ async function carregar() {
   document.title = `${r.nome} — RampaApp`;
   const est = ESTADO[r.estado] || ESTADO.regular;
   const notas = (r.avaliacoes || []).map(a => a.nota);
-  const media = notas.length ? (notas.reduce((s, n) => s + n, 0) / notas.length).toFixed(1) : null;
+  const media = notas.length ? (notas.reduce((s, n) => s + n, 0) / notas.length).toFixed(1).replace('.', ',') : null;
 
   const tags = [
     r.tipo === 'privada' ? 'Privada' : 'Pública',
