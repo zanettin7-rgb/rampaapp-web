@@ -24,4 +24,10 @@
 
   // atalho para as páginas registrarem eventos próprios
   window.registrarEvento = function (nome, dados) { try { posthog.capture(nome, dados || {}); } catch (_) {} };
+
+  // clique em qualquer link da Play Store = interesse em baixar o app
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href*="play.google.com"]');
+    if (a) window.registrarEvento('clique_baixar_app', { pagina: location.pathname, texto: (a.textContent || '').trim().slice(0, 60) });
+  }, true);
 })();

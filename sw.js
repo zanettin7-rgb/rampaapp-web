@@ -2,7 +2,7 @@
 // Páginas: tenta a rede primeiro (sempre a versão mais nova) e usa a cópia guardada se estiver sem internet.
 // Imagens, ícones e bibliotecas: usa a cópia guardada e atualiza em segundo plano.
 // Dados das rampas (Supabase) e mapas: sempre da rede, nunca guardados aqui.
-const VERSAO = 'rampaapp-web-v5';
+const VERSAO = 'rampaapp-web-v6';
 const BASICO = ['/mapa', '/rampa', '/favicon-48.png', '/icon-192.png', '/apple-touch-icon.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', e => {
